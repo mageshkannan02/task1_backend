@@ -1,14 +1,15 @@
 import {
-  Student,Feedback
+  Student,Feedback,XPTransaction
 } from "../models/index.js";
 export const createStudent=async(req:any,res:any)=>{
   try {
-    const { name, email, classId, roleId, organizationId } = req.body;
+    const { name, email, classId, roleId, organizationId, gradeId } = req.body;
     const student = await Student.create({
       name,
       email,
       classId,
       roleId,
+      gradeId,
       organizationId
     });
     res.status(201).json(student);
@@ -26,7 +27,8 @@ export const getStudentById = async (req: any, res: any) => {
     const student = await Student.findOne({ _id: studentId, isDeleted: false })
       .populate("classId")
       .populate("roleId")
-      .populate("organisationId");
+      .populate("organizationId")
+      .populate("gradeId");
     if (!student) {
       return res.status(404).json({ message: "Student not found" });
     }
@@ -101,6 +103,14 @@ export const dailyFeedback = async (req: any, res: any) => {
     if (!isStudentExist) {
       return res.status(404).json({ message: "Student not found" });
     }
+    const xpPointsAddition = 10;
+    isStudentExist.totalXP += xpPointsAddition;
+    await XPTransaction.create({
+        studentId: studentId,
+        points: xpPointsAddition,
+        reason: "Daily feedback submission",
+    });
+    await isStudentExist.save();
     const createFeedback= await Feedback.create({
         studentId:studentId,
         comment:feedback,
@@ -115,4 +125,5 @@ export const dailyFeedback = async (req: any, res: any) => {
     res.status(500).json({ message: "Error submitting feedback", error });
   }
 }
+
 
